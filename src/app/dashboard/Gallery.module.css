@@ -578,6 +578,11 @@
   .rail button { height: 66px; flex-basis: 82px; }
   .gallery[data-grid="true"] .kicker { font-size: 1.95rem; }
 }
+@media (max-width: 350px) {
+  .actions { gap: .62rem; }
+  .actions .discover { padding-inline: .72rem; gap: .4rem; }
+  .actions .toggle { gap: .32rem; }
+}
 @media (orientation: landscape) and (max-height: 659px), (min-aspect-ratio: 1/1) and (max-width: 760px) {
   :global(body):has(.gallery) > header { padding-block: 8px; }
   :global(body):has(.gallery) > header a > div { width: 86px; height: 86px; margin-top: 8px; }
