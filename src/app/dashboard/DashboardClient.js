@@ -9,7 +9,6 @@ import styles from "./Gallery.module.css";
 
 const number = (value) => String(value).padStart(2, "0");
 const sceneSize = "(max-width: 760px) 100vw, 80vw";
-const sceneDuration = 10500;
 const clean = (text) => text.replace(/[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/gu, "").trim() || text;
 
 function LinkArrow() {
@@ -82,7 +81,7 @@ function Backdrop({ photo, upcoming, fail }) {
 function Gallery({ treatments }) {
   const count = treatments.length;
   const { track, stage, index, select, grid, toggleGrid, running, paused,
-    togglePlayback, pause, onKeyDown, swipe } = useGallery(count);
+    togglePlayback, pause, onKeyDown, swipe, sceneDuration } = useGallery(count);
   const rail = useRef(null);
   const [failed, setFailed] = useState(() => new Set());
   const [positions, setPositions] = useState({});
@@ -95,7 +94,7 @@ function Gallery({ treatments }) {
   const photo = photos[current];
   const next = treatments[(index + 1) % count];
   const nextPhotos = available(next);
-  const upcoming = hasAlternate && !current
+  const upcoming = hasAlternate && !current && running
     ? photos[1]
     : nextPhotos[(positions[next.id] || 0) % (nextPhotos.length || 1)];
   const canPlay = count > 1 || hasAlternate;
@@ -124,7 +123,7 @@ function Gallery({ treatments }) {
       clearTimeout(swap);
       clearTimeout(advance);
     };
-  }, [active.id, running, grid, index, select, count, canPlay, hasAlternate]);
+  }, [active.id, running, grid, index, select, count, canPlay, hasAlternate, sceneDuration]);
 
   useEffect(() => {
     const row = rail.current;
@@ -136,8 +135,11 @@ function Gallery({ treatments }) {
 
   return (
     <div className={styles.gallery} data-grid={grid} data-playing={running}
-      ref={track} style={{ "--stops": Math.min(count - 1, 12), "--clock": sceneDuration + "ms" }}
+      ref={track} style={{ "--stops": count - 1, "--clock": sceneDuration + "ms" }}
       onKeyDown={onKeyDown} onFocus={(e) => { if (e.target.matches(":focus-visible")) pause(); }}>
+      {!grid && count > 1 && treatments.map((t, i) => (
+        <span key={t.id} aria-hidden className={styles.stop} style={{ "--stop": i }} />
+      ))}
       <section className={styles.stage} ref={stage} aria-label="علاجاتنا" aria-roledescription="معرض">
         {!grid && <Backdrop photo={photo} upcoming={upcoming} fail={fail} />}
         <div className={styles.feature} {...swipe}>

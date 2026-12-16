@@ -3,14 +3,17 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useInView, useMotionValueEvent, useScroll } from "framer-motion";
 
-const preference = "(prefers-reduced-motion: reduce)";
-function subscribe(listener) {
-  const media = window.matchMedia(preference);
-  media.addEventListener("change", listener);
-  return () => media.removeEventListener("change", listener);
+function mediaPreference(query) {
+  const subscribe = (listener) => {
+    const media = window.matchMedia(query);
+    media.addEventListener("change", listener);
+    return () => media.removeEventListener("change", listener);
+  };
+  return [subscribe, () => window.matchMedia(query).matches, () => false];
 }
-const reduceMotion = () => window.matchMedia(preference).matches;
-const initial = () => false;
+
+const reducedMotion = mediaPreference("(prefers-reduced-motion: reduce)");
+const mobileMotion = mediaPreference("(pointer: coarse), (max-width: 760px)");
 
 export default function useGallery(count) {
   const track = useRef(null);
@@ -19,7 +22,8 @@ export default function useGallery(count) {
   const [grid, setGrid] = useState(false);
   const [manualPause, setManualPause] = useState(null);
   const [hidden, setHidden] = useState(false);
-  const reduced = useSyncExternalStore(subscribe, reduceMotion, initial);
+  const reduced = useSyncExternalStore(...reducedMotion);
+  const mobile = useSyncExternalStore(...mobileMotion);
   const visible = useInView(stage, { amount: 0.5 });
   const paused = manualPause ?? reduced;
   const running = visible && !hidden && !paused && !grid;
@@ -36,7 +40,7 @@ export default function useGallery(count) {
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
 
-  useEffect(() => () => clearTimeout(waiting.current), [grid, count]);
+  useEffect(() => () => clearTimeout(waiting.current), [grid, count, reduced]);
 
   const select = useCallback((next, fromScroll = false) => {
     clearTimeout(waiting.current);
@@ -54,8 +58,18 @@ export default function useGallery(count) {
     setIndex(targetIndex.current);
   }, [count]);
 
-  // Native scrolling stays in control. Let an incoming scene settle on a fast
-  // fling, keeping just the final requested stop, never a queue of animations.
+  // On phones, leave a quiet beat after the 1.55s dissolve. Keep just the
+  // latest destination and let a reversal or an explicit tap cancel it.
+  function requestChange(target, fromScroll) {
+    clearTimeout(waiting.current);
+    targetIndex.current = (target + count) % count;
+    if (targetIndex.current === index) return;
+    const interval = mobile ? 2400 : 1050;
+    const wait = interval - (performance.now() - lastChange.current);
+    if (wait > 0) waiting.current = setTimeout(() => select(target, fromScroll), wait);
+    else select(target, fromScroll);
+  }
+
   useMotionValueEvent(scrollYProgress, "change", (progress) => {
     if (grid || reduced || count < 2) return;
     const position = progress * (count - 1);
@@ -63,12 +77,7 @@ export default function useGallery(count) {
     const stop = Math.round(position);
     const delta = stop - lastStop.current;
     lastStop.current = stop;
-    clearTimeout(waiting.current);
-    const target = targetIndex.current + delta;
-    targetIndex.current = (target + count) % count;
-    const wait = 1050 - (performance.now() - lastChange.current);
-    if (wait > 0) waiting.current = setTimeout(() => select(target, true), wait);
-    else select(target, true);
+    requestChange(targetIndex.current + delta, true);
   });
 
   function toggleGrid() {
@@ -96,6 +105,7 @@ export default function useGallery(count) {
 
   return {
     track, stage, index, select, grid, toggleGrid, running, paused, onKeyDown,
+    sceneDuration: mobile ? 13000 : 10500,
     togglePlayback: () => setManualPause(!paused),
     pause: () => setManualPause(true),
     swipe: {
@@ -108,7 +118,10 @@ export default function useGallery(count) {
         if (!start || event.touches.length) return;
         const dx = event.changedTouches[0].clientX - start.clientX;
         const dy = event.changedTouches[0].clientY - start.clientY;
-        if (Math.abs(dx) > Math.max(44, 1.5 * Math.abs(dy))) select(index + Math.sign(dx));
+        if (Math.abs(dx) <= Math.max(44, 1.5 * Math.abs(dy))) return;
+        const next = index + Math.sign(dx);
+        if (mobile && !reduced) requestChange(next, false);
+        else select(next);
       },
     },
   };
