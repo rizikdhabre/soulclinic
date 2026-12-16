@@ -20,13 +20,14 @@ export default function useGallery(count) {
   const stage = useRef(null);
   const [index, setIndex] = useState(0);
   const [grid, setGrid] = useState(false);
+  const [reading, setReading] = useState(false);
   const [manualPause, setManualPause] = useState(null);
   const [hidden, setHidden] = useState(false);
   const reduced = useSyncExternalStore(...reducedMotion);
   const mobile = useSyncExternalStore(...mobileMotion);
   const visible = useInView(stage, { amount: 0.5 });
   const paused = manualPause ?? reduced;
-  const running = visible && !hidden && !paused && !grid;
+  const running = visible && !hidden && !paused && !grid && !reading;
   const lastStop = useRef(0);
   const lastChange = useRef(-Infinity);
   const targetIndex = useRef(0);
@@ -71,7 +72,7 @@ export default function useGallery(count) {
   }
 
   useMotionValueEvent(scrollYProgress, "change", (progress) => {
-    if (grid || reduced || count < 2) return;
+    if (grid || reading || reduced || count < 2) return;
     const position = progress * (count - 1);
     if (Math.abs(position - lastStop.current) < 0.56) return;
     const stop = Math.round(position);
@@ -89,7 +90,7 @@ export default function useGallery(count) {
   }
 
   function onKeyDown(event) {
-    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    if (reading || event.altKey || event.metaKey || event.ctrlKey) return;
     if (event.key === "Escape" && grid) return toggleGrid();
     if (grid || count < 2) return;
     const targets = { ArrowLeft: index + 1, ArrowRight: index - 1, Home: 0, End: count - 1 };
@@ -105,6 +106,14 @@ export default function useGallery(count) {
 
   return {
     track, stage, index, select, grid, toggleGrid, running, paused, onKeyDown,
+    reading,
+    openDetails() {
+      // A pending flick must not replace the treatment being read.
+      clearTimeout(waiting.current);
+      targetIndex.current = index;
+      setReading(true);
+    },
+    closeDetails: () => setReading(false),
     sceneDuration: mobile ? 13000 : 10500,
     togglePlayback: () => setManualPause(!paused),
     pause: () => setManualPause(true),

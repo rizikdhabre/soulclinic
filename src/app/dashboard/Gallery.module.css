@@ -169,6 +169,8 @@
   text-shadow: 0 3px 26px #00120e80;
 }
 .caption h2.long { font-size: clamp(3rem, min(5.1vw, 8.3svh), 6rem); }
+.caption button { color: inherit; font: inherit; text-align: start; text-shadow: inherit; }
+.caption h2 button { display: block; max-width: 100%; }
 .caption p {
   font-size: clamp(.97rem, min(1.28vw, 2.2svh), 1.38rem);
   font-weight: 350;
@@ -176,12 +178,32 @@
   color: #ebece2;
   text-shadow: 0 1px 9px #00120eb3;
   max-width: 31em;
+  animation: rise .78s .08s cubic-bezier(.2,.72,.2,1) both;
+}
+.summary {
+  display: flex;
+  gap: .85rem;
+  align-items: center;
+  min-height: 44px;
+  width: 100%;
+}
+.summary span {
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: var(--lines, 3);
   -webkit-box-orient: vertical;
   overflow: hidden;
+  overflow-wrap: anywhere;
   text-wrap: pretty;
-  animation: rise .78s .08s cubic-bezier(.2,.72,.2,1) both;
+}
+.summary svg {
+  flex: none;
+  color: var(--sand);
+  border: 1px solid color-mix(in srgb, var(--sand) 58%, transparent);
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 50%;
+  transition: transform .4s, background .4s;
 }
 .actions, .discover, .toggle, .console, .controls, .controls button, .count {
   display: flex;
@@ -197,13 +219,15 @@
   min-height: 48px;
 }
 .discover {
-  gap: 1.65rem;
-  padding: 0 1.85rem;
-  height: clamp(3.4rem, 4.35vw, 4.4rem);
-  border-radius: 100px;
+  gap: 1.45rem;
+  padding: 0 2.3rem;
+  height: clamp(4.2rem, 5.2vw, 5.2rem);
+  border-radius: 999px;
+  font-size: clamp(1.2rem, 1.42vw, 1.6rem);
+  font-weight: 600;
   color: #132b23;
   background: linear-gradient(118deg, #e1b978, #f9dda5);
-  box-shadow: 0 9px 34px #d3a05e1f, inset 0 1px #fff6;
+  box-shadow: 0 10px 36px #d3a05e29, inset 0 1px 2px #fff9;
   transition: box-shadow .35s, transform .35s;
 }
 .discover svg, .index h2 svg { transition: transform .4s; }
@@ -213,6 +237,68 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 .toggle { color: var(--milk); transition: color .25s; }
 .toggle svg { color: var(--sand); }
+:global(html):has(.reader[open]) { overflow: hidden; }
+.reader {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(38rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 2rem;
+  background: var(--pine);
+  color: var(--milk);
+  box-shadow: 0 22px 95px #0006;
+  overflow: hidden;
+}
+.reader::backdrop { background: #01100f99; backdrop-filter: blur(8px); }
+.reader[open] { animation: rise .52s cubic-bezier(.19,.74,.22,1) both; }
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1rem, 2.8svh, 1.8rem);
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1.4rem, 5vw, 2.6rem);
+  background: radial-gradient(ellipse at top right, #bf9e641e, transparent 75%);
+  border: 1px solid #c09f675e;
+  border-radius: inherit;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.sheetHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sheetHeading h2 {
+  color: var(--sand);
+  font-size: clamp(2.15rem, 7.4vw, 3.6rem);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.sheetHeading button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #c09f6773;
+}
+.sheet p {
+  font-size: clamp(1rem, 2.5vw, 1.13rem);
+  line-height: 2;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 3lh;
+}
+.sheet .discover { flex: none; align-self: flex-start; }
 .deck {
   margin: 0 var(--inset) clamp(28px, 4.8svh, 70px) max(104px, var(--inset));
   animation: rise .86s .15s both;
@@ -391,6 +477,7 @@
 .empty h1 { font-size: 3rem; }
 
 @media (hover: hover) {
+  .caption:hover .summary svg { transform: scale(1.1); background: #cfab652b; }
   .discover:hover { transform: translateY(-3px); box-shadow: 0 12px 44px #d6a35245; }
   .discover:hover svg, .index a:hover h2 svg { transform: translateX(-4px); }
   .controls button:hover { background: #95774457; border-color: var(--sand); }
@@ -403,7 +490,7 @@
   .copy { width: 47vw; }
   .caption p { font-size: .95rem; }
   .actions { gap: 1.3rem; }
-  .discover { padding-inline: 1.3rem; gap: 1.1rem; }
+  .discover { padding-inline: 1.6rem; gap: 1rem; }
   .index:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -434,10 +521,14 @@
     line-height: 1.88;
     max-width: 32rem;
   }
-  .actions { gap: clamp(1.3rem, 7vw, 2.9rem); margin-top: clamp(1rem, 2.5svh, 1.9rem); }
-  .discover { height: clamp(48px, 6.3svh, 60px); padding-inline: 1.4rem; gap: 1rem; }
-  .discover, .toggle { font-size: clamp(.85rem, 3.45vw, 1rem); }
-  .toggle { gap: .6rem; }
+  .actions { gap: clamp(1rem, 5vw, 2.5rem); margin-top: clamp(1rem, 2.5svh, 1.9rem); }
+  .discover {
+    height: clamp(60px, 7.8svh, 76px);
+    padding-inline: clamp(1.2rem, 5.6vw, 2.2rem);
+    gap: 1rem;
+    font-size: clamp(1.05rem, 4.4vw, 1.35rem);
+  }
+  .toggle { gap: .52rem; font-size: clamp(.83rem, 3.45vw, 1rem); }
   .deck { margin: 0 var(--inset) max(1.35rem, env(safe-area-inset-bottom)); }
   .console { margin-bottom: clamp(.9rem, 2.2svh, 1.7rem); gap: 1rem; }
   .count { font-size: .82rem; }
@@ -459,6 +550,9 @@
 }
 
 @media (max-width: 660px) {
+  .reader { margin: auto auto 0; width: 100%; border-radius: 2rem 2rem 0 0; }
+  .sheet { padding-bottom: max(1.6rem, env(safe-area-inset-bottom)); }
+  .sheet .discover { align-self: stretch; }
   :global(body):has(.gallery) > header { padding-block: 15px; }
   :global(body):has(.gallery) > header button { width: 42px; height: 42px; }
   :global(body):has(.gallery) > header a > div { width: 116px; height: 116px; margin-top: 20px; }
@@ -472,10 +566,11 @@
   .feature { padding-block-end: 1rem; }
   .caption h2 { font-size: 2.95rem; }
   .caption h2.long { font-size: 2.1rem; }
-  .caption p { -webkit-line-clamp: 2; font-size: .83rem; }
-  .actions { margin-top: .74rem; gap: 1.2rem; }
-  .discover { padding-inline: 1.05rem; gap: .75rem; }
-  .discover, .toggle { font-size: .8rem; }
+  .caption p { --lines: 2; font-size: .83rem; }
+  .summary { gap: .55rem; }
+  .actions { margin-top: .74rem; gap: clamp(.72rem, 4vw, 1.2rem); }
+  .discover { padding-inline: 1.05rem; gap: .75rem; height: 56px; font-size: 1rem; }
+  .toggle { font-size: .8rem; }
   .console { margin-bottom: .68rem; }
   .count { font-size: .75rem; gap: .5em; }
   .deck { margin-bottom: max(1rem, env(safe-area-inset-bottom)); }
@@ -492,11 +587,14 @@
   .feature { padding-block: 60px 12px; }
   .copy { width: 51vw; padding: 0; }
   .caption h2, .caption h2.long { font-size: clamp(2.1rem, 8.9svh, 3.25rem); margin: .1em 0; }
-  .caption p { font-size: .8rem; line-height: 1.7; -webkit-line-clamp: 2; }
+  .caption p { font-size: .8rem; line-height: 1.7; --lines: 2; }
   .gallery .kicker { font-size: .76rem; }
   .actions { margin-top: .6rem; gap: 1.12rem; }
   .discover, .toggle { min-height: 42px; height: 42px; font-size: .78rem; gap: .6rem; }
-  .discover { padding-inline: 1rem; }
+  .discover { padding-inline: 1.25rem; height: 49px; font-size: .98rem; }
+  .sheet { gap: .85rem; padding: 1rem 1.35rem; }
+  .sheetHeading h2 { font-size: 2rem; }
+  .sheet p { min-height: 1lh; }
   .console { position: absolute; left: var(--inset); bottom: 30%; flex-direction: column; gap: .7rem; margin: 0; }
   .meter { display: none; }
   .count { font-size: .75rem; }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link, { useLinkStatus } from "next/link";
-import { ArrowLeft, ArrowRight, LayoutGrid, GalleryHorizontal, LoaderCircle, Pause, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, LayoutGrid, GalleryHorizontal, LoaderCircle, Pause, Play, Plus, X } from "lucide-react";
 import useGallery from "./useGallery";
 import styles from "./Gallery.module.css";
 
@@ -16,6 +16,15 @@ function LinkArrow() {
   return pending
     ? <LoaderCircle className={styles.pending} size={21} aria-hidden />
     : <ArrowLeft size={21} strokeWidth={1.7} aria-hidden />;
+}
+
+function BookingLink({ treatment }) {
+  return (
+    <Link className={styles.discover} href={treatment.href} prefetch={false}
+      aria-label={`احجز دورك الان – ${treatment.title}`}>
+      احجز دورك الان <LinkArrow />
+    </Link>
+  );
 }
 
 function Lotus() {
@@ -81,7 +90,8 @@ function Backdrop({ photo, upcoming, fail }) {
 function Gallery({ treatments }) {
   const count = treatments.length;
   const { track, stage, index, select, grid, toggleGrid, running, paused,
-    togglePlayback, pause, onKeyDown, swipe, sceneDuration } = useGallery(count);
+    togglePlayback, pause, onKeyDown, swipe, sceneDuration, reading, openDetails, closeDetails } = useGallery(count);
+  const dialog = useRef(null);
   const rail = useRef(null);
   const [failed, setFailed] = useState(() => new Set());
   const [positions, setPositions] = useState({});
@@ -98,6 +108,12 @@ function Gallery({ treatments }) {
     ? photos[1]
     : nextPhotos[(positions[next.id] || 0) % (nextPhotos.length || 1)];
   const canPlay = count > 1 || hasAlternate;
+  const title = clean(active.title);
+  function readTreatment() {
+    openDetails();
+    dialog.current.showModal();
+  }
+
   function fail(src) {
     setFailed((previous) => previous.has(src) ? previous : new Set(previous).add(src));
   }
@@ -136,7 +152,9 @@ function Gallery({ treatments }) {
   return (
     <div className={styles.gallery} data-grid={grid} data-playing={running}
       ref={track} style={{ "--stops": count - 1, "--clock": sceneDuration + "ms" }}
-      onKeyDown={onKeyDown} onFocus={(e) => { if (e.target.matches(":focus-visible")) pause(); }}>
+      onKeyDown={onKeyDown} onFocus={(e) => {
+        if (!reading && !dialog.current?.open && e.target.matches(":focus-visible")) pause();
+      }}>
       {!grid && count > 1 && treatments.map((t, i) => (
         <span key={t.id} aria-hidden className={styles.stop} style={{ "--stop": i }} />
       ))}
@@ -148,18 +166,27 @@ function Gallery({ treatments }) {
             {!grid && (
               <div aria-live={running ? "off" : "polite"} aria-atomic="true">
                 <div className={styles.caption} key={active.id}>
-                  <h2 className={clean(active.title).length > 11 ? styles.long : ""}><bdi>{clean(active.title)}</bdi></h2>
-                  {active.description && <p>{clean(active.description)}</p>}
+                  <h2 className={title.length > 11 ? styles.long : ""}>
+                    {active.description ? (
+                      <button type="button" aria-haspopup="dialog" onClick={readTreatment}>
+                        <bdi>{title}</bdi>
+                      </button>
+                    ) : <bdi>{title}</bdi>}
+                  </h2>
+                  {active.description && (
+                    <p>
+                      <button type="button" className={styles.summary} aria-haspopup="dialog"
+                        aria-label={`عرض شرح ${title} كاملًا`} onClick={readTreatment}>
+                        <span>{clean(active.description)}</span>
+                        <Plus size={17} aria-hidden />
+                      </button>
+                    </p>
+                  )}
                 </div>
               </div>
             )}
             <div className={styles.actions}>
-              {!grid && (
-                <Link className={styles.discover} href={active.href} prefetch={false}
-                  aria-label={`اكتشف جلسات ${active.title}`}>
-                  اكتشف الجلسات <LinkArrow />
-                </Link>
-              )}
+              {!grid && <BookingLink treatment={active} />}
               <button type="button" className={styles.toggle} data-grid-toggle=""
                 aria-controls="treatment-index" aria-expanded={grid} onClick={toggleGrid}>
                 {grid ? <GalleryHorizontal size={19} aria-hidden /> : <LayoutGrid size={19} aria-hidden />}
@@ -217,6 +244,23 @@ function Gallery({ treatments }) {
           })}
         </div>
       </section>
+      {!grid && active.description && (
+        <dialog className={styles.reader} ref={dialog} aria-labelledby="treatment-title"
+          onClose={closeDetails} onClick={(event) => {
+            if (event.target === event.currentTarget) event.currentTarget.close();
+          }}>
+          <div className={styles.sheet}>
+            <div className={styles.sheetHeading}>
+              <h2 id="treatment-title"><bdi>{active.title}</bdi></h2>
+              <button type="button" aria-label="إغلاق" onClick={() => dialog.current.close()}>
+                <X size={22} aria-hidden />
+              </button>
+            </div>
+            <p key={active.id}>{active.description}</p>
+            <BookingLink treatment={active} />
+          </div>
+        </dialog>
+      )}
     </div>
   );
 }
