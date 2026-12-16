@@ -1,0 +1,134 @@
+.page {
+  --paper: #061915;
+  --panel: #102821;
+  --ink: #fff8eb;
+  --subtle: #d1d7c9;
+  --gold: #eccb8e;
+  --line: #eacd903d;
+  --button: #efcf95;
+  --button-ink: #122c24;
+  --gutter: clamp(1.4rem, 6vw, 7.5rem);
+  --ease: cubic-bezier(.19,.74,.22,1);
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--body-ar), sans-serif;
+  overflow-x: clip;
+}
+:global(html:not(.dark)) .page {
+  --paper: #f7f3e9;
+  --panel: #efe9da;
+  --ink: #123c31;
+  --subtle: #43594e;
+  --gold: #875f22;
+  --line: #87642844;
+  --button: #174a3d;
+  --button-ink: #fff9ed;
+}
+.page :is(h1,h2,h3,h4) {
+  font-family: var(--display-ar), serif;
+  letter-spacing: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.page :is(button,a) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.page :is(button,a):focus-visible { outline: 3px solid var(--gold); outline-offset: 5px; }
+
+/* Only the two pages with this photography use the transparent masthead. */
+:global(body):has(.page) > header {
+  background: linear-gradient(#041613db, transparent);
+  box-shadow: none;
+  padding-block: clamp(14px, 2.4vh, 24px);
+}
+:global(html:not(.dark) body):has(.page) > header {
+  background: linear-gradient(#f6f2e8ed, transparent);
+}
+:global(body):has(.page) > header > div {
+  max-width: none;
+  padding-inline: clamp(20px, 5vw, 100px);
+}
+:global(body):has(.page) > header button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid #f9e8c852;
+  background: #0b201ecc;
+  backdrop-filter: blur(9px);
+}
+:global(body):has(.page) > header button svg { color: #fff6e5; }
+:global(body):has(.page) > header a > div {
+  width: 140px;
+  height: 140px;
+  margin-top: 28px;
+  box-shadow: none;
+}
+
+.page .action {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2rem;
+  min-height: 58px;
+  padding: .9rem 2.2rem;
+  border-radius: 999px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.5;
+  background: var(--button);
+  color: var(--button-ink);
+  box-shadow: 0 12px 48px #b89b511a;
+  transition: transform .5s var(--ease), box-shadow .5s;
+}
+.action::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg,transparent 28%,#ffffff47 48%,transparent 68%);
+  transform: translateX(105%);
+  pointer-events: none;
+}
+.action svg { transition: transform .5s var(--ease); }
+@media (hover: hover) {
+  .page .action:hover { transform: translateY(-3px); box-shadow: 0 16px 42px #b39d6433; }
+  .action:hover::before { transform: translateX(-105%); transition: transform .95s; }
+  .action:hover svg { transform: translateX(-6px); }
+}
+.page .action:active { transform: scale(.97); }
+
+.frame { position: relative; overflow: clip; isolation: isolate; }
+.plane { position: absolute; inset: -6% 0; }
+.frame[data-hero="true"] .plane { inset: 0; }
+.plane img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+@keyframes unveil {
+  from { opacity: .4; transform: scale(1.085); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(26px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frame[data-visible="true"] img { animation: unveil 1.85s var(--ease) backwards; }
+  .frame[data-hero="true"] img { animation-duration: 3.4s; }
+  .reveal[data-visible="true"] { animation: arrive 1.15s var(--ease) var(--delay) backwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page *, .page *::before, .page *::after { transition: none !important; animation: none !important; }
+  .plane { transform: none !important; inset: 0; }
+}
+@media (max-width: 760px), (max-height: 580px) {
+  :global(body):has(.page) > header { padding-block: 12px; }
+  :global(body):has(.page) > header button { width: 42px; height: 42px; }
+  :global(body):has(.page) > header a > div { width: 112px; height: 112px; margin-top: 22px; }
+  .page .action { min-height: 52px; gap: 1.5rem; padding: .82rem 1.65rem; font-size: .97rem; }
+}

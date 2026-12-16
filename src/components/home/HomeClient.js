@@ -1,18 +1,16 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { ArrowLeft, Sparkles, Leaf, Heart } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
-import ParticleSphere from "@/components/ui/ParticleSphere";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import NeonLoader from "@/components/ui/loading";
-import Error from "@/components/ui/Error"
 import HijriCuppingTable from "@/components/ui/HijriCuppingTable";
-
-
+import { ClinicPage, PhotoFrame, Reveal } from "@/components/clinic/ClinicMotion";
+import common from "@/components/clinic/ClinicMotion.module.css";
+import styles from "./Home.module.css";
 
 const HomePage = ({ initialHeroImage, children }) => {
   const [loadingImg, setLoadingImg] = useState(true);
@@ -42,279 +40,104 @@ const HomePage = ({ initialHeroImage, children }) => {
   }, []);
 
   return (
-    <div className="min-h-screen">
-        {/* <Error /> */}
-      {/* Hero Section */}
-      <section className="relative min-h-screen flex items-start md:items-center justify-center overflow-hidden wellness-gradient pt-20 md:pt-0">
-        {/* Floating Elements */}
-        <motion.div
-          animate={{ y: [-10, 10, -10] }}
-          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-1/4 left-[10%] w-24 h-24 rounded-full bg-primary/10 blur-2xl"
-        />
-        <motion.div
-          animate={{ y: [10, -10, 10] }}
-          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute bottom-1/3 right-[15%] w-32 h-32 rounded-full bg-accent/20 blur-2xl"
-        />
-        <motion.div
-          animate={{ y: [-5, 15, -5] }}
-          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-1/3 right-[30%] w-16 h-16 rounded-full bg-primary/15 blur-xl"
-        />
+    <ClinicPage>
+      <section className={styles.hero}>
+        <PhotoFrame className={styles.photo} hero>
+          {(loadingImg || !heroImage) && (
+            <div className={styles.loading}>
+              <NeonLoader width={260} height={70} />
+              <p>جاري تحميل الصورة...</p>
+            </div>
+          )}
+          {heroImage && (
+            <Image
+              src={heroImage}
+              alt="SoulClinic Hero"
+              fill
+              priority
+              sizes="(max-width: 760px) max(100vw, 100svh), 100vw"
+              className={loadingImg ? styles.pending : undefined}
+              onLoad={() => setLoadingImg(false)}
+            />
+          )}
+        </PhotoFrame>
 
-        <div className="w-full md:container mx-auto px-6 pb-12 relative z-10">
-          <div className="max-w-4xl mx-auto text-center">
-            <motion.div
-              initial={{ opacity: 0, y: -12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="-mx-6 w-[calc(100%+3rem)] md:mx-0 md:w-full relative mb-10"
-            >
+        <div className={styles.copy}>
+          <h1>
+            لـ حياة بلا آلام..{" "}
+            <span>وطاقة وسلام</span>
+          </h1>
+          <p>
+            اSOUL Clinic | مركز للعلاج الطبيعي (حجامة*ابر صينية*مساج علاجي) ديرحنا 📍
+          </p>
 
-              <div className="relative w-full aspect-[3/2] md:aspect-auto md:h-[70vh] overflow-hidden">
-                {/* Loader */}
-                {(loadingImg || !heroImage) && (
-                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/70 backdrop-blur-sm transition-opacity duration-500">
-                    <NeonLoader width={260} height={70} />
-                    <p className="mt-4 text-muted-foreground text-lg animate-pulse">
-                      جاري تحميل الصورة...
-                    </p>
-                  </div>
-                )}
+          <a className={styles.perfume} data-phase={bubblePhase} href="https://www.soulperfume.co">
+            {bubblePhase === "hero" ? (
+              <span>
+                عطورنا
+                <br />
+                متوفرة الآن!
+                <br />
+                اضغط هنا
+              </span>
+            ) : (
+              <span>عطور</span>
+            )}
+          </a>
 
-                {/* Image */}
-                {heroImage && (
-                  <Image
-                    src={heroImage}
-                    alt="SoulClinic Hero"
-                    fill
-                    priority
-                    sizes="100vw"
-                    className={`object-cover transition-opacity duration-700 ${
-                      loadingImg ? "opacity-0" : "opacity-100"
-                    }`}
-                    onLoad={() => setLoadingImg(false)}
-                  />
-                )}
+          <div className={styles.actions}>
+            <Button asChild size="xlg" className={common.action}>
+              <Link href="/dashboard">
+                احجز موعدك الآن
+                <ArrowLeft strokeWidth={1.65} />
+              </Link>
+            </Button>
+            <a href="https://www.soulperfume.co/" className={styles.shop}>عطور SOUL</a>
+          </div>
+        </div>
+      </section>
+
+      <Reveal className={styles.calendar}>
+        <HijriCuppingTable />
+      </Reveal>
+
+      <section className={styles.features}>
+        <Reveal className={styles.heading}>
+          <h2>لماذا تختار عيادة SOUL؟</h2>
+        </Reveal>
+        <div className={styles.columns}>
+          {[
+            {
+              icon: Leaf,
+              title: "علاجات الطبيعية",
+              description:
+                "نعتمد في جلساتنا على العلاج الطبيعي لتحقيق شفاء نقي خالٍ من الكيماويات وبمواد طبيعية فقط",
+            },
+            {
+              icon: Heart,
+              title: "خبراء معتمدون",
+              description:
+                "نضع بين أيديكم خبرة سنوات طويلة من الممارسة والرعاية الاحترافية",
+            },
+            {
+              icon: Sparkles,
+              title: "تغيير في حياتك الصحية",
+              description:
+                "استمتع بفوائد علاجية عميقة ومستدامة تمتد أثرها لكل لحظة في يومك",
+            },
+          ].map((feature, index) => (
+            <Reveal key={feature.title} className={styles.feature} delay={index * 105}>
+              <div className={styles.emblem}>
+                <feature.icon size={27} strokeWidth={1.5} />
               </div>
-            </motion.div>
-            <div className="h-20 bg-gradient-to-b from-transparent to-background -mt-20" />
-            <motion.h1
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.1 }}
-              className="heading-display text-foreground mb-6"
-            >
-              لـ حياة بلا آلام..{" "}
-              <span className="text-primary">وطاقة وسلام</span>
-            </motion.h1>
-            <p className="text-sm text-muted-foreground mb-6">
-              اSOUL Clinic | مركز للعلاج الطبيعي (حجامة*ابر صينية*مساج علاجي) ديرحنا 📍
-            </p>
-
-            <motion.div
-              initial={false}
-              animate={
-                bubblePhase === "hero"
-                  ? {
-                      x: 0,
-                      y: 0,
-                      scale: 1,
-                      rotate: 0,
-                    }
-                  : {
-                      x:
-                        typeof window !== "undefined"
-                          ? -window.innerWidth +
-                            (window.innerWidth < 768 ? 100 : 110)
-                          : -320,
-                      y: -73,
-                      scale: 1.1,
-                      rotate: 0,
-                    }
-              }
-              transition={
-                bubblePhase === "hero"
-                  ? { duration: 0.6 }
-                  : {
-                      duration: 1.8,
-                      ease: "easeInOut",
-                    }
-              }
-              className="fixed bottom-6 right-6 z-[9999]"
-            >
-              <a href="https://www.soulperfume.co">
-                <motion.div
-                  className={`
-        ${bubblePhase === "hero" ? "w-26 h-26" : "w-[56px] h-[56px]"}
-        relative
-        rounded-full
-        bg-gradient-to-br from-[#0F2A23] to-[#123c30]
-        border-2 border-[#D4AF37]
-        text-[#D4AF37]
-        shadow-[0_0_30px_rgba(212,175,55,0.4)]
-        flex items-center justify-center
-        text-center
-        cursor-pointer
-        overflow-visible
-      `}
-                >
-                  {bubblePhase === "floating" && (
-                    <span
-                      className="
-            absolute
-            -right-28
-            top-1/2
-            -translate-y-1/2
-            w-32
-            h-[4px]
-            bg-gradient-to-l
-            from-yellow-400/90
-            via-yellow-300/70
-            to-transparent
-            blur-md
-            rotate-[-18deg]
-          "
-                    />
-                  )}
-
-                  {bubblePhase === "hero" ? (
-                    <motion.div
-                      animate={{ rotate: [0, 5, -5, 0] }}
-                      transition={{ repeat: Infinity, duration: 4 }}
-                      className="text-sm leading-relaxed font-semibold p-3"
-                    >
-                      عطورنا
-                      <br />
-                      متوفرة الآن!
-                      <br />
-                      اضغط هنا
-                    </motion.div>
-                  ) : (
-                    <span className="text-xs font-bold">عطور</span>
-                  )}
-                </motion.div>
-              </a>
-            </motion.div>
-
-            {/* CTA Buttons */}
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.3 }}
-              className="flex flex-col sm:flex-row items-center justify-center gap-4"
-            >
-              <Button
-                asChild
-                size="xlg"
-                className="group px-10 py-6 rounded-full text-2xl
-             bg-[#0F2A23]
-             hover:bg-[#0c221c]
-             text-[#D4AF37]
-             border-2 border-[#D4AF37]
-             transition-all duration-300
-             hover:shadow-[0_0_25px_rgba(212,175,55,0.35)]"
-              >
-                <Link
-                  href="/dashboard"
-                  className="font-semibold flex items-center gap-4"
-                >
-                  احجز موعدك الآن
-                  <ArrowLeft className="ml-7 w-10 h-10 group-hover:translate-x-1 transition-transform" />
-                </Link>
-              </Button>
-            </motion.div>
-            <a href="https://www.soulperfume.co/" className="inline-block mt-4 text-sm text-primary underline underline-offset-4">عطور SOUL</a>
-          </div>
-          <HijriCuppingTable />
+              <h3>{feature.title}</h3>
+              <p>{feature.description}</p>
+            </Reveal>
+          ))}
         </div>
-
-
-
-        {/* Scroll Indicator */}
-        {/* <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1 }}
-          className="absolute bottom-8 left-1/2 -translate-x-1/2"
-        >
-          <motion.div
-            animate={{ y: [0, 8, 0] }}
-            transition={{ duration: 1.5, repeat: Infinity }}
-            className="w-6 h-10 rounded-full border-2 border-foreground/30 flex items-start justify-center p-2"
-          >
-            <motion.div className="w-1 h-2 rounded-full bg-foreground/50" />
-          </motion.div>
-        </motion.div> */}
+        {children}
       </section>
-
-      {/* <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.8 }}
-        className="py-24 flex justify-center"
-      >
-        <ParticleSphere size={160} enableZoom={false} autoRotate={false} />
-      </motion.div> */}
-
-      {/* Features Section */}
-      <section className="py-24 bg-background">
-        <div className="container mx-auto px-6">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-16"
-          >
-            <h2 className="heading-section text-foreground mb-4">
-              لماذا تختار عيادة SOUL؟
-            </h2>
-          </motion.div>
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              {
-                icon: Leaf,
-                title: "علاجات الطبيعية",
-                description:
-                  "نعتمد في جلساتنا على العلاج الطبيعي لتحقيق شفاء نقي خالٍ من الكيماويات وبمواد طبيعية فقط",
-              },
-              {
-                icon: Heart,
-                title: "خبراء معتمدون",
-                description:
-                  "نضع بين أيديكم خبرة سنوات طويلة من الممارسة والرعاية الاحترافية",
-              },
-              {
-                icon: Sparkles,
-                title: "تغيير في حياتك الصحية",
-                description:
-                  "استمتع بفوائد علاجية عميقة ومستدامة تمتد أثرها لكل لحظة في يومك",
-              },
-            ].map((feature, index) => (
-              <motion.div
-                key={feature.title}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="glass-card p-8 text-center hover:shadow-elevated transition-shadow"
-              >
-                <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-6">
-                  <feature.icon className="w-7 h-7 text-primary" />
-                </div>
-                <h3 className="font-serif text-2xl text-foreground mb-3">
-                  {feature.title}
-                </h3>
-                <p className="text-subtle">{feature.description}</p>
-              </motion.div>
-            ))}
-          </div>
-          {children}
-        </div>
-      </section>
-    </div>
+    </ClinicPage>
   );
 };
 
