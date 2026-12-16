@@ -21,8 +21,8 @@ function LinkArrow() {
 function BookingLink({ treatment }) {
   return (
     <Link className={styles.discover} href={treatment.href} prefetch={false}
-      aria-label={`احجز دورك الان – ${treatment.title}`}>
-      احجز دورك الان <LinkArrow />
+      aria-label={`احجز موعدك الان – ${treatment.title}`}>
+      احجز موعدك الان <LinkArrow />
     </Link>
   );
 }
