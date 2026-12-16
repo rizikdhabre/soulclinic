@@ -1,0 +1,317 @@
+.visit {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: max(100svh, 730px);
+  padding: clamp(120px, 15vh, 190px) var(--gutter) 100px;
+}
+.art {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 -5%;
+  width: 68%;
+  overflow: clip;
+  color: #b5be86;
+  mask-image: linear-gradient(90deg, black 57%, transparent 99%);
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 28% 25% at 50% 50%, #dab06226, transparent 95%),
+    radial-gradient(ellipse 41% 49% at 28% 22%, #285747, transparent),
+    radial-gradient(ellipse 48% 56% at 69% 83%, #214938, transparent);
+  mask-image: linear-gradient(transparent, black 22%, black 77%, transparent 100%);
+}
+:global(html:not(.dark)) .art { color: #876422; }
+:global(html:not(.dark)) .scene {
+  background:
+    radial-gradient(ellipse at center, #f1d59b88, transparent 40%),
+    radial-gradient(ellipse 52% 55% at 21% 18%, #95af995e, transparent),
+    radial-gradient(ellipse 46% 58% at 68% 83%, #9fba9d70, transparent);
+}
+.terrain { width: 100%; height: 100%; }
+.terrain > use { opacity: .65; }
+.trail { color: var(--gold); }
+.dust { color: var(--gold); opacity: .6; }
+.pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(72px, 8.6vw, 160px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -67%);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse 12% 6% at 50% 67%, #fffbe4 10%, #ecbc65 40%, transparent);
+}
+.pin::before, .pin::after {
+  content: "";
+  position: absolute;
+  top: 67%;
+  left: 50%;
+  width: 158%;
+  height: 70%;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  opacity: .45;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.pin::after { width: 222%; height: 100%; opacity: .2; }
+.pin svg {
+  position: absolute;
+  bottom: 36%;
+  width: 65%;
+  filter: drop-shadow(0 6px 9px #35240b88) drop-shadow(0 0 24px #f4b85f57);
+  transform-origin: center bottom;
+  transition: transform .6s var(--ease);
+}
+
+.info {
+  width: min(41vw, 630px);
+  margin-inline-start: clamp(0px, 1.6vw, 36px);
+}
+.info h1 {
+  font-size: clamp(5rem, 8vw, 10rem);
+  line-height: 1.1;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: .35em;
+}
+.info h1::after {
+  content: "";
+  height: 1px;
+  width: 1.35em;
+  background: linear-gradient(to left, var(--gold), transparent);
+  transform-origin: right;
+}
+.intro {
+  max-width: 32em;
+  margin-block: .9rem 2.15rem;
+  color: var(--subtle);
+  font-size: clamp(.95rem, 1.2vw, 1.28rem);
+  line-height: 2.05;
+  text-wrap: pretty;
+}
+.contacts { max-width: 33rem; }
+.location, .phone {
+  display: flex;
+  align-items: center;
+  text-align: right;
+  width: 100%;
+  padding: 1.15rem 1.5rem;
+  gap: 1.2rem;
+  border-radius: 1.45rem;
+}
+.location {
+  color: #142d23;
+  background: linear-gradient(113deg, #dfb678, #fae0a8);
+  box-shadow: 0 13px 36px #bb964b21, inset 0 1px #fff7;
+  transition: transform .55s var(--ease), box-shadow .55s;
+}
+:global(html:not(.dark)) .location { background: var(--button); color: var(--button-ink); }
+.phone { padding-block: 1.55rem; }
+.location svg, .phone svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.65;
+}
+.location svg:last-child, .phone svg:last-child {
+  margin-inline-start: auto;
+  transition: transform .5s var(--ease);
+}
+.phone svg, .phone .label { color: var(--gold); }
+.location .direction { transform: scaleX(-1); fill: currentColor; width: 23px; }
+.label { display: block; font-size: .83rem; margin-bottom: .28rem; }
+.contacts strong { display: block; font-size: clamp(1.15rem, 1.48vw, 1.52rem); font-weight: 550; }
+.hours { display: block; color: var(--subtle); font-size: .83rem; margin-top: .38rem; line-height: 1.8; }
+.social { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.social a, .mapBar span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .8rem;
+}
+.social a {
+  min-height: 56px;
+  color: var(--ink);
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: .95rem;
+  transition: background .45s, border-color .45s, transform .45s var(--ease);
+}
+.social svg, .mapBar span:first-child svg { color: var(--gold); }
+
+.map {
+  width: min(100% - var(--gutter) * 2, 1500px);
+  margin: 0 auto clamp(7rem, 12svh, 10rem);
+  border-radius: 1.8rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.mapBar, .sheetTop { display: flex; align-items: center; justify-content: space-between; gap: .7rem; }
+.mapBar { padding: 1rem 1.5rem; width: 100%; }
+.mapBar:focus-visible { outline-offset: -5px; }
+.mapBar span:last-child {
+  min-height: 46px;
+  padding-inline: 1.45rem;
+  color: var(--button-ink);
+  background: var(--button);
+  border-radius: 999px;
+}
+.mapBar span:last-child svg { transform: scaleX(-1); }
+.map iframe { width: 100%; height: clamp(305px, 51svh, 600px); border: 0; display: block; }
+
+:global(html):has(.chooser[open]) { overflow: hidden; }
+.chooser {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-height: calc(100dvh - 2rem);
+  width: min(30rem, 94vw);
+  max-width: none;
+  border: none;
+  border-radius: 1.9rem;
+  color: var(--ink);
+  background: var(--paper);
+  padding: 0;
+  box-shadow: 0 22px 95px #0006;
+  overscroll-behavior: contain;
+}
+.chooser::backdrop { background: #031713aa; backdrop-filter: blur(10px); }
+.sheet {
+  padding: clamp(1.35rem, 5vw, 2rem);
+  border-radius: inherit;
+  background: radial-gradient(ellipse at top right, #d3b57219, transparent 74%);
+  border: 1px solid var(--line);
+}
+.sheet h2 { font-size: clamp(1.85rem, 7vw, 2.45rem); line-height: 1.3; font-weight: 600; }
+.sheetTop button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.sheet p { color: var(--subtle); margin: .4rem 0 1.5rem; font-size: .92rem; }
+.sheet a {
+  display: flex;
+  align-items: center;
+  gap: 1.12rem;
+  min-height: 68px;
+  border-top: 1px solid var(--line);
+  font-size: 1.08rem;
+  font-weight: 500;
+  transition: color .4s;
+}
+.sheet a svg { color: var(--gold); }
+.sheet a svg:last-child { margin-inline-start: auto; }
+@media (hover: hover) {
+  .pin:hover svg { transform: translateY(-7%) scale(1.08); }
+  .location:hover { transform: translateY(-3px); box-shadow: 0 14px 46px #ccab6154; }
+  .phone:hover svg:last-child { transform: translate(-4px,-4px); }
+  .sheet a:hover { color: var(--gold); }
+  .social a:hover { background: var(--panel); border-color: var(--gold); transform: translateY(-3px); }
+}
+
+@keyframes lift {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes chart { from { stroke-dashoffset: 1300; } to { stroke-dashoffset: 0; } }
+@keyframes terrain { from { opacity: .25; transform: scale(1.14); } to { opacity: 1; transform: none; } }
+@keyframes land {
+  from { opacity: 0; transform: translateY(-48%) scale(.82); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ripple {
+  0% { transform: translate(-50%,-50%) scale(.18); opacity: 0; }
+  22% { opacity: .65; }
+  100% { transform: translate(-50%,-50%) scale(1.5); opacity: 0; }
+}
+@keyframes drift { from { transform: translateY(24px); } to { transform: translateY(-28px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .terrain { animation: terrain 2.8s var(--ease) backwards; transform-origin: center; }
+  .trail { stroke-dasharray: 1300; animation: chart 2.15s cubic-bezier(.46,.12,.2,1) backwards; }
+  .pin svg { animation: land .95s var(--ease) .86s backwards; }
+  .pin::before, .pin::after { animation: ripple 4.5s 1s infinite; }
+  .pin::after { animation-delay: 2.4s; }
+  .dust { animation: drift 9s ease-in-out infinite alternate; }
+  .info h1 { animation: lift 1s var(--ease) backwards; }
+  .intro { animation: lift 1.1s .1s var(--ease) backwards; }
+  .location { animation: lift 1.15s .22s var(--ease) backwards; }
+  .phone { animation: lift 1.15s .33s var(--ease) backwards; }
+  .social { animation: lift 1.15s .45s var(--ease) backwards; }
+  .chooser[open] { animation: lift .5s var(--ease) backwards; }
+  .sheet a { animation: lift .6s .1s var(--ease) backwards; }
+  .sheet a:nth-of-type(2) { animation-delay: .16s; }
+  .sheet a:nth-of-type(3) { animation-delay: .22s; }
+}
+
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .visit {
+    display: block;
+    min-height: 0;
+    padding: clamp(255px, 35svh, 430px) var(--gutter) 5rem;
+  }
+  .art {
+    inset: 0 0 auto;
+    width: 100%;
+    height: clamp(320px, 45svh, 550px);
+    mask-image: none;
+  }
+  .scene { inset: 0; mask-image: linear-gradient(transparent,black 24%,black 68%,transparent); }
+  .pin { width: clamp(72px, min(14vw, 10svh), 115px); }
+  .info { width: 100%; margin: 0 auto; text-align: center; }
+  .info h1 { justify-content: center; font-size: clamp(3.9rem, 15vw, 6.4rem); }
+  .info h1::after { display: none; }
+  .intro { font-size: clamp(.87rem, 3.4vw, 1.08rem); margin: .5rem auto 1.55rem; line-height: 1.95; text-wrap: balance; }
+  .contacts { margin: auto; }
+  .location, .phone { padding: .95rem 1.15rem; gap: 1rem; }
+  .location { border-radius: 1.25rem; }
+  .phone { padding-block: 1.3rem; }
+  .label { font-size: .77rem; margin-bottom: .15rem; }
+  .hours { font-size: .76rem; }
+  .contacts strong { font-size: 1.06rem; }
+  .social a { min-height: 50px; font-size: .86rem; }
+}
+@media (max-width: 600px) {
+  /* Dock the shared shortcuts below the map so they never obscure the contact links. */
+  :global(body):has(.visit) > :global(div:has(> button[aria-label="WhatsApp"])) {
+    position: relative;
+    inset: auto;
+    margin: -5.4rem auto 1.8rem;
+    width: fit-content;
+    height: 58px;
+    justify-content: flex-end;
+  }
+  .chooser { width: 100%; margin: auto auto 0; border-radius: 1.8rem 1.8rem 0 0; }
+  .sheet { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .map { width: calc(100% - 2rem); border-radius: 1.25rem; }
+  .mapBar { padding: .8rem; }
+  .mapBar span { font-size: .8rem; gap: .38rem; }
+  .mapBar svg { flex: none; width: 17px; }
+  .mapBar span:last-child { padding-inline: .85rem; gap: .45rem; }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .visit { padding-top: 226px; }
+  .art { height: 304px; }
+  .pin { width: 64px; }
+  .info h1 { font-size: 3.4rem; }
+  .intro { margin-bottom: 1.1rem; }
+}
+@media (max-width: 370px) {
+  .location, .phone { padding-inline: .8rem; gap: .75rem; }
+  .contacts strong { font-size: .95rem; }
+  .hours { font-size: .69rem; }
+  .social { gap: .7rem; }
+  .social a { gap: .45rem; }
+}
