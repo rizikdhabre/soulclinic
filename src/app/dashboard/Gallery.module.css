@@ -578,6 +578,11 @@
   .rail button { height: 66px; flex-basis: 82px; }
   .gallery[data-grid="true"] .kicker { font-size: 1.95rem; }
 }
+@media (max-width: 349px) {
+  .actions { gap: .55rem; flex-wrap: wrap; }
+  .actions .discover { padding-inline: .7rem; gap: .4rem; }
+  .actions .toggle { gap: .25rem; }
+}
 @media (orientation: landscape) and (max-height: 659px), (min-aspect-ratio: 1/1) and (max-width: 760px) {
   :global(body):has(.gallery) > header { padding-block: 8px; }
   :global(body):has(.gallery) > header a > div { width: 86px; height: 86px; margin-top: 8px; }
@@ -667,8 +672,20 @@
   }
 }
 @media (scripting: none) {
+  :global(html):has(.gallery .stop) { scroll-snap-type: none; }
+  .gallery .stop { display: none; }
+  .gallery .stage { position: static; }
   .gallery[data-grid="false"] { min-height: 0; }
   .gallery .feature, .gallery .backdrop, .gallery .deck { display: none; }
-  .gallery .index[hidden] { display: grid; padding: 140px var(--inset) 90px; gap: 1rem; }
-  .gallery .index a { aspect-ratio: auto; min-height: 7rem; }
+  .gallery .index[hidden] { display: grid; padding: 2rem var(--inset) 5rem; gap: 1rem; }
+  .gallery .index a {
+    display: flex;
+    align-items: center;
+    aspect-ratio: auto;
+    min-height: 5rem;
+    padding-inline: 1rem;
+    gap: .8rem;
+  }
+  .gallery .ordinal, .gallery .index h2 { position: relative; inset: auto; }
+  .gallery .index h2 { flex: 1; min-width: 0; font-size: 1.5rem; padding: 1rem 0; }
 }

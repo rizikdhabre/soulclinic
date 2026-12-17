@@ -37,7 +37,7 @@ function Contours() {
   );
 }
 
-export default function Journey({ onLocate }) {
+export default function Journey({ href, onLocate }) {
   const art = useRef(null);
   const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: art, offset: ["start start", "end start"] });
@@ -48,7 +48,7 @@ export default function Journey({ onLocate }) {
     <div className={styles.art} ref={art}>
       <motion.div className={styles.scene} style={reduced ? undefined : { y, scale }}>
         <Contours />
-        <button type="button" className={styles.pin} onClick={onLocate}
+        <a href={href} className={styles.pin} onClick={onLocate}
           aria-label="فتح الاتجاهات إلى عيادة SOUL" aria-haspopup="dialog">
           <svg viewBox="0 0 64 80" fill="none" aria-hidden>
             <linearGradient id="pin-gold" x1="0" y1="0" x2="1" y2="1">
@@ -58,7 +58,7 @@ export default function Journey({ onLocate }) {
             </linearGradient>
             <path fill="url(#pin-gold)" fillRule="evenodd" d="M32 78C27 73 3 51 3 31a29 29 0 1 1 58 0C61 51 37 73 32 78Zm0-34a13 13 0 1 0 0-26 13 13 0 1 0 0 26Z" />
           </svg>
-        </button>
+        </a>
       </motion.div>
     </div>
   );

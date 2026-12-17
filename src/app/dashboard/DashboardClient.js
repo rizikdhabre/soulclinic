@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import ServiceImage from "@/components/clinic/ServiceImage";
 import Link, { useLinkStatus } from "next/link";
 import { ArrowLeft, ArrowRight, LayoutGrid, GalleryHorizontal, LoaderCircle, Pause, Play, Plus, X } from "lucide-react";
 import useGallery from "./useGallery";
@@ -18,9 +18,10 @@ function LinkArrow() {
     : <ArrowLeft size={21} strokeWidth={1.7} aria-hidden />;
 }
 
-function BookingLink({ treatment }) {
+function BookingLink({ treatment, onPointerDown, onNavigate }) {
   return (
     <Link className={styles.discover} href={treatment.href} prefetch={false}
+      onPointerDown={onPointerDown} onNavigate={onNavigate}
       aria-label={`احجز موعدك الان – ${treatment.title}`}>
       احجز موعدك الان <LinkArrow />
     </Link>
@@ -38,9 +39,7 @@ function Lotus() {
 
 function Photo({ photo, ...props }) {
   if (!photo) return <span className={styles.missing}><Lotus /></span>;
-  // R2 assets load directly. Other pages keep their existing image policy.
-  const direct = !photo.src.startsWith("/") && !photo.src.startsWith("https://storage.googleapis.com/");
-  return <Image src={photo.src} alt={photo.alt} fill unoptimized={direct} {...props} />;
+  return <ServiceImage src={photo.src} alt={photo.alt} {...props} />;
 }
 
 function Exposure({ photo, reveal, fail, onRevealed }) {
@@ -90,7 +89,7 @@ function Backdrop({ photo, upcoming, fail }) {
 function Gallery({ treatments }) {
   const count = treatments.length;
   const { track, stage, index, select, grid, toggleGrid, running, paused,
-    togglePlayback, pause, onKeyDown, swipe, sceneDuration, reading, openDetails, closeDetails } = useGallery(count);
+    togglePlayback, pause, onKeyDown, swipe, sceneDuration, reading, beginBooking, openDetails, closeDetails } = useGallery(count);
   const dialog = useRef(null);
   const rail = useRef(null);
   const [failed, setFailed] = useState(() => new Set());
@@ -186,7 +185,7 @@ function Gallery({ treatments }) {
               </div>
             )}
             <div className={styles.actions}>
-              {!grid && <BookingLink treatment={active} />}
+              {!grid && <BookingLink treatment={active} onPointerDown={beginBooking} onNavigate={pause} />}
               <button type="button" className={styles.toggle} data-grid-toggle=""
                 aria-controls="treatment-index" aria-expanded={grid} onClick={toggleGrid}>
                 {grid ? <GalleryHorizontal size={19} aria-hidden /> : <LayoutGrid size={19} aria-hidden />}

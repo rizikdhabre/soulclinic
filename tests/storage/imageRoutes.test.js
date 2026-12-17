@@ -14,6 +14,7 @@ const io = vi.hoisted(() => {
       insertOne: vi.fn(), deleteOne: vi.fn(),
     },
     getCollection: vi.fn(),
+    verifyToken: vi.fn(),
     advanceHero: vi.fn(), advanceTreatments: vi.fn(),
   };
 });
@@ -21,6 +22,7 @@ const io = vi.hoisted(() => {
 vi.mock("server-only", () => ({}));
 vi.mock("@google-cloud/storage", () => ({ Storage: io.Storage }));
 vi.mock("@/lib/db", () => ({ getCollection: io.getCollection }));
+vi.mock("@/lib/jwt", () => ({ verifyToken: io.verifyToken }));
 vi.mock("@/lib/cache/redisReadCache", () => ({
   advanceHeroCacheGeneration: io.advanceHero,
   advanceTreatmentCatalogCacheGeneration: io.advanceTreatments,
@@ -61,6 +63,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   for (const fn of Object.values(io.file)) fn.mockReset().mockResolvedValue(undefined);
   for (const fn of Object.values(io.collection)) fn.mockReset().mockResolvedValue({});
+  io.collection.updateOne.mockResolvedValue({ matchedCount: 1 });
   io.collection.findOne.mockResolvedValue(null);
   io.collection.find.mockReturnValue({ toArray: async () => [] });
   io.getCollection.mockResolvedValue(io.collection);
@@ -189,14 +192,13 @@ describe("image uploads", () => {
 function existingImages() {
   return { perfumes: [{ _id: new ObjectId(perfumeId), imagePath: oldPath }], services: [{ imagePath: oldPath }] };
 }
-const deleteCases = [
-  ["perfumeImage", "POST", { categoryId: parentId, perfumeId }, false, "Image deleted"],
-  ["perfume", "DELETE", { categoryId: parentId, perfumeId }, false, "Deleted"],
-  ["serviceImage", "POST", { treatmentId: parentId, serviceIndex: 0 }, true, "Image deleted"],
+const perfumeDeleteCases = [
+  ["perfumeImage", "POST", { categoryId: parentId, perfumeId }, "Image deleted"],
+  ["perfume", "DELETE", { categoryId: parentId, perfumeId }, "Deleted"],
 ];
 
 describe("image deletion and replacement", () => {
-  it.each(deleteCases)("%s deletes the stored path before clearing its database reference", async (route, method, body, invalidates, message) => {
+  it.each(perfumeDeleteCases)("%s deletes the stored path before clearing its database reference", async (route, method, body, message) => {
     io.collection.findOne.mockResolvedValue(existingImages());
     const routeModule = await routes[route]();
     const response = await routeModule[method](jsonRequest(body));
@@ -206,15 +208,15 @@ describe("image deletion and replacement", () => {
     expect(io.bucket.file).toHaveBeenCalledWith(oldPath);
     expect(io.file.delete).toHaveBeenCalledTimes(1);
     expect(io.file.delete.mock.invocationCallOrder[0]).toBeLessThan(io.collection.updateOne.mock.invocationCallOrder[0]);
-    expect(io.advanceTreatments).toHaveBeenCalledTimes(invalidates ? 1 : 0);
+    expect(io.advanceTreatments).not.toHaveBeenCalled();
     const update = io.collection.updateOne.mock.calls[0][1];
     if (route === "perfume") expect(update.$pull.perfumes._id.toString()).toBe(perfumeId);
-    else expect(update.$set).toMatchObject(route === "perfumeImage" ? {
+    else expect(update.$set).toMatchObject({
       "perfumes.$.imageUrl": "", "perfumes.$.imagePath": "",
-    } : { "services.0.imageUrl": "", "services.0.imagePath": "" });
+    });
   });
 
-  it.each(deleteCases)("%s keeps the database reference if cloud deletion fails", async (route, method, body) => {
+  it.each(perfumeDeleteCases)("%s keeps the database reference if cloud deletion fails", async (route, method, body) => {
     io.collection.findOne.mockResolvedValue(existingImages());
     io.file.delete.mockRejectedValue(Object.assign(new Error("private-token"), { credentials: "private-pem" }));
     const routeModule = await routes[route]();
@@ -223,6 +225,47 @@ describe("image deletion and replacement", () => {
     expect(io.collection.updateOne).not.toHaveBeenCalled();
     expect(io.advanceTreatments).not.toHaveBeenCalled();
     expect(inspect(console.error.mock.calls)).not.toMatch(/private-token|private-pem/);
+  });
+
+  it.each([false, true])("clears the service image and invalidates the catalogue before cleanup (cleanup fails: %s)", async (cleanupFails) => {
+    const { services } = existingImages();
+    io.collection.findOne.mockResolvedValue({ services });
+    if (cleanupFails) {
+      io.file.delete.mockRejectedValue(Object.assign(new Error("private-token"), { credentials: "private-pem" }));
+    }
+    const { POST } = await routes.serviceImage();
+    const response = await POST(jsonRequest({ treatmentId: parentId, serviceIndex: 0 }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ message: "Image deleted" });
+    expect(io.collection.updateOne).toHaveBeenCalledExactlyOnceWith(
+      { _id: new ObjectId(parentId), services },
+      { $set: { "services.0.imageUrl": "", "services.0.imagePath": "", updatedAt: expect.any(Date) } },
+      {},
+    );
+    expect(io.advanceTreatments).toHaveBeenCalledTimes(1);
+    expect(io.Storage).toHaveBeenCalledWith({});
+    expect(io.bucket.file).toHaveBeenCalledExactlyOnceWith(oldPath);
+    expect(io.file.delete).toHaveBeenCalledTimes(1);
+    expect(io.collection.updateOne.mock.invocationCallOrder[0]).toBeLessThan(io.advanceTreatments.mock.invocationCallOrder[0]);
+    expect(io.advanceTreatments.mock.invocationCallOrder[0]).toBeLessThan(io.file.delete.mock.invocationCallOrder[0]);
+    expect(inspect(console.error.mock.calls)).not.toMatch(/private-token|private-pem/);
+  });
+
+  it.each([
+    ["serviceImage", "POST", {}],
+    ["service", "PUT", { service: { imagePath: newPath } }],
+    ["service", "DELETE", {}],
+  ])("%s %s preserves the stored image if the service changed before the write", async (route, method, fields) => {
+    const { services } = existingImages();
+    io.collection.findOne.mockResolvedValue({ services });
+    io.collection.updateOne.mockResolvedValue({ matchedCount: 0 });
+    const handler = (await routes[route]())[method];
+    const response = await handler(jsonRequest({ treatmentId: parentId, serviceIndex: 0, ...fields }));
+    expect(response.status).toBe(409);
+    expect(io.collection.updateOne.mock.calls[0][0]).toEqual({ _id: new ObjectId(parentId), services });
+    expect(io.advanceTreatments).not.toHaveBeenCalled();
+    expect(io.Storage).not.toHaveBeenCalled();
+    expect(io.file.delete).not.toHaveBeenCalled();
   });
 
   it.each(["perfume", "service"])("%s replacement deletes only the old path after database persistence", async (route) => {
@@ -281,16 +324,20 @@ describe("image deletion and replacement", () => {
     expect(inspect(console.error.mock.calls)).not.toContain("private-token");
   });
 
-  it("service deletion keeps its index-removal pipeline and best-effort image cleanup", async () => {
-    io.collection.findOne.mockResolvedValue(existingImages());
+  it("service deletion removes only the requested index and keeps best-effort image cleanup", async () => {
+    const sibling = { imagePath: newPath };
+    const services = [{ imagePath: oldPath }, sibling];
+    io.collection.findOne.mockResolvedValue({ services });
     io.file.delete.mockRejectedValue(new Error("private-token"));
     const { DELETE } = await routes.service();
     const response = await DELETE(jsonRequest({ treatmentId: parentId, serviceIndex: "0" }));
     expect(response.status).toBe(200);
     expect(io.Storage).toHaveBeenCalledWith({});
-    expect(io.bucket.file).toHaveBeenCalledWith(oldPath);
-    const pipeline = io.collection.updateOne.mock.calls[0][1];
-    expect(pipeline[0].$set.services.$let.in.$map.input.$filter.cond).toEqual({ $ne: ["$$serviceIndex", 0] });
+    expect(io.bucket.file).toHaveBeenCalledExactlyOnceWith(oldPath);
+    expect(io.collection.updateOne).toHaveBeenCalledExactlyOnceWith(
+      { _id: new ObjectId(parentId), services },
+      { $set: { services: [sibling] }, $currentDate: { updatedAt: true } },
+    );
     expect(io.advanceTreatments.mock.invocationCallOrder[0]).toBeLessThan(io.file.delete.mock.invocationCallOrder[0]);
     expect(inspect(console.error.mock.calls)).not.toContain("private-token");
   });
@@ -306,7 +353,7 @@ describe("image deletion and replacement", () => {
 });
 
 describe("read routes remain independent of storage", () => {
-  it.each(["hero", "perfumes", "treatments"])("%s can return stored data with no storage configuration", async (route) => {
+  it.each(["hero", "perfumes"])("%s can return stored data with no storage configuration", async (route) => {
     vi.stubEnv("FIREBASE_STORAGE_BUCKET", "");
     io.collection.findOne.mockResolvedValue({ heroImageUrl: "https://storage.googleapis.com/existing-project.appspot.com/legacy.jpg" });
     const { GET } = await routes[route]();
@@ -317,5 +364,30 @@ describe("read routes remain independent of storage", () => {
     } : []);
     expect(io.Storage).not.toHaveBeenCalled();
     expect(io.bucket.file).not.toHaveBeenCalled();
+  });
+
+  const request = { cookies: { get: (name) => name === "token" ? { value: "test-token" } : undefined } };
+
+  it("lets an admin read stored treatments with no storage configuration", async () => {
+    vi.stubEnv("FIREBASE_STORAGE_BUCKET", "");
+    io.verifyToken.mockReturnValueOnce({ role: "admin", adminId: "admin-1" });
+    const records = [{ _id: parentId, services: [{ _id: "s1", imagePath: oldPath }] }];
+    io.collection.find.mockReturnValue({ sort: () => ({ toArray: async () => records }) });
+    const { GET } = await routes.treatments();
+    const response = await GET(request);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(records);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(io.Storage).not.toHaveBeenCalled();
+    expect(io.bucket.file).not.toHaveBeenCalled();
+  });
+
+  it("rejects anonymous and non-admin treatment reads before accessing the database or storage", async () => {
+    const { GET } = await routes.treatments();
+    expect((await GET()).status).toBe(401);
+    io.verifyToken.mockReturnValueOnce({ role: "customer" });
+    expect((await GET(request)).status).toBe(403);
+    expect(io.getCollection).not.toHaveBeenCalled();
+    expect(io.Storage).not.toHaveBeenCalled();
   });
 });

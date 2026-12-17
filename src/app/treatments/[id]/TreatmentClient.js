@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { ClinicPage } from "@/components/clinic/ClinicMotion";
+import ServiceImage from "@/components/clinic/ServiceImage";
 import common from "@/components/clinic/ClinicMotion.module.css";
 import styles from "./Treatment.module.css";
 
@@ -29,7 +30,8 @@ function ServiceScene({ service, children }) {
       <motion.div className={styles.photo} style={reduced ? undefined : { scale: frame, opacity: light }}>
         {service.imageUrl ? (
           <motion.div className={styles.image} style={reduced ? undefined : { scale: zoom, y }}>
-            <img src={service.imageUrl} alt={service.title} loading="lazy" />
+            <ServiceImage src={service.imageUrl} alt={service.imageAlt || service.title}
+              sizes="(max-width: 860px) 100vw, (max-aspect-ratio: 4/5) 100vw, 60vw" loading="lazy" />
           </motion.div>
         ) : (
           <div className={styles.missing}>No image available</div>

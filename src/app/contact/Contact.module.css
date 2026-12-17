@@ -214,6 +214,12 @@
 }
 .sheet a svg { color: var(--gold); }
 .sheet a svg:last-child { margin-inline-start: auto; }
+@media (scripting: none) {
+  .map { display: none; }
+  .visit { padding-bottom: 7rem; }
+  .contacts .sheet { margin-top: .8rem; border-radius: 1.25rem; padding-block: .25rem; }
+  .contacts .sheet a:first-child { border-top: none; }
+}
 @media (hover: hover) {
   .pin:hover svg { transform: translateY(-7%) scale(1.08); }
   .location:hover { transform: translateY(-3px); box-shadow: 0 14px 46px #ccab6154; }

@@ -21,13 +21,14 @@ export default function useGallery(count) {
   const [index, setIndex] = useState(0);
   const [grid, setGrid] = useState(false);
   const [reading, setReading] = useState(false);
+  const [bookingPress, setBookingPress] = useState(null);
   const [manualPause, setManualPause] = useState(null);
   const [hidden, setHidden] = useState(false);
   const reduced = useSyncExternalStore(...reducedMotion);
   const mobile = useSyncExternalStore(...mobileMotion);
   const visible = useInView(stage, { amount: 0.5 });
   const paused = manualPause ?? reduced;
-  const running = visible && !hidden && !paused && !grid && !reading;
+  const running = visible && !hidden && !paused && !grid && !reading && !bookingPress;
   const lastStop = useRef(0);
   const lastChange = useRef(-Infinity);
   const targetIndex = useRef(0);
@@ -45,6 +46,7 @@ export default function useGallery(count) {
 
   const select = useCallback((next, fromScroll = false) => {
     clearTimeout(waiting.current);
+    waiting.current = undefined;
     if (!count) return;
     // Focusing a thumbnail can scroll the document before Motion reports the
     // position. Anchor an explicit choice to that position, not to the old one.
@@ -59,10 +61,55 @@ export default function useGallery(count) {
     setIndex(targetIndex.current);
   }, [count]);
 
+  // The scroll stop already advanced. Discard its queued treatment so the next
+  // deliberate scroll starts from the treatment the visitor actually sees.
+  function cancelPendingChange() {
+    if (waiting.current === undefined) return;
+    clearTimeout(waiting.current);
+    waiting.current = undefined;
+    targetIndex.current = index;
+  }
+
+  function pause() {
+    cancelPendingChange();
+    setManualPause(true);
+  }
+
+  function beginBooking(event) {
+    if (!event.isPrimary || event.button !== 0) return;
+    cancelPendingChange();
+    setBookingPress({ pointerId: event.pointerId });
+  }
+
+  // Keep the href stable until the browser dispatches the click. Watch the
+  // window so dragging off the link also releases the hold without a click.
+  useEffect(() => {
+    if (!bookingPress) return;
+    let release;
+    const finish = () => setBookingPress(null);
+    function endPress(event) {
+      if (event.pointerId !== bookingPress.pointerId) return;
+      if (event.type === "pointercancel") return finish();
+      window.addEventListener("click", finish);
+      release = setTimeout(finish, 400);
+    }
+    window.addEventListener("pointerup", endPress, true);
+    window.addEventListener("pointercancel", endPress, true);
+    window.addEventListener("blur", finish);
+    return () => {
+      clearTimeout(release);
+      window.removeEventListener("pointerup", endPress, true);
+      window.removeEventListener("pointercancel", endPress, true);
+      window.removeEventListener("click", finish);
+      window.removeEventListener("blur", finish);
+    };
+  }, [bookingPress]);
+
   // On phones, leave a quiet beat after the 1.55s dissolve. Keep just the
   // latest destination and let a reversal or an explicit tap cancel it.
   function requestChange(target, fromScroll) {
-    clearTimeout(waiting.current);
+    if (bookingPress) return;
+    cancelPendingChange();
     targetIndex.current = (target + count) % count;
     if (targetIndex.current === index) return;
     const interval = mobile ? 2400 : 1050;
@@ -82,15 +129,14 @@ export default function useGallery(count) {
   });
 
   function toggleGrid() {
-    clearTimeout(waiting.current);
+    cancelPendingChange();
     lastStop.current = 0;
-    targetIndex.current = index;
     window.scrollTo({ top: 0, behavior: "instant" });
     setGrid(!grid);
   }
 
   function onKeyDown(event) {
-    if (reading || event.altKey || event.metaKey || event.ctrlKey) return;
+    if (reading || bookingPress || event.altKey || event.metaKey || event.ctrlKey) return;
     if (event.key === "Escape" && grid) return toggleGrid();
     if (grid || count < 2) return;
     const targets = { ArrowLeft: index + 1, ArrowRight: index - 1, Home: 0, End: count - 1 };
@@ -106,17 +152,15 @@ export default function useGallery(count) {
 
   return {
     track, stage, index, select, grid, toggleGrid, running, paused, onKeyDown,
-    reading,
+    reading, beginBooking,
     openDetails() {
-      // A pending flick must not replace the treatment being read.
-      clearTimeout(waiting.current);
-      targetIndex.current = index;
+      cancelPendingChange();
       setReading(true);
     },
     closeDetails: () => setReading(false),
     sceneDuration: mobile ? 13000 : 10500,
-    togglePlayback: () => setManualPause(!paused),
-    pause: () => setManualPause(true),
+    togglePlayback: () => paused ? setManualPause(false) : pause(),
+    pause,
     swipe: {
       onTouchStart(event) {
         touch.current = event.touches.length === 1 ? event.touches[0] : null;

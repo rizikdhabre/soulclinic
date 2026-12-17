@@ -7,7 +7,8 @@ import { applyTreatmentOrder, getTreatmentOrder } from "@/lib/treatmentOrdering"
 export const getPublicTreatments = cache(async () => {
   const collection = await getCollection("treatments");
   const records = await collection.find(PUBLIC_FILTER).sort({ createdAt: 1, _id: 1 }).toArray();
-  return applyTreatmentOrder(records, await getTreatmentOrder()).map(publicTreatment);
+  const published = records.map(publicTreatment).filter(Boolean);
+  return applyTreatmentOrder(published, await getTreatmentOrder());
 });
 export const getPublicTreatment = cache(async (key) => {
   if (!validId(key)) return null;
